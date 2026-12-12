@@ -16,14 +16,14 @@ Command Line Tools만으로는 아이콘을 빌드할 수 없습니다. 서명�
 # Xcode 초기 구성 요소가 설치되지 않았다면 한 번 실행합니다.
 sudo xcodebuild -runFirstLaunch
 
-./build.sh
+code/build.sh
 open dist/MiniLaunch.app
 ```
 
 사용자 Applications 폴더에 설치하려면 다음 명령을 사용합니다.
 
 ```sh
-./build.sh --install
+code/build.sh --install
 open ~/Applications/MiniLaunch.app
 ```
 
@@ -180,7 +180,7 @@ macOS의 Apps 아이콘을 Terminal 아이콘과 같은 크기와 세로 위치�
 open dist/MiniLaunch.app --args -DisableGestures YES
 ```
 
-구현 사양과 테스트 방법은 [SPEC.md](SPEC.md), 변경·검증 기록과 남은 실기 확인 항목은 [HISTORY.md](HISTORY.md)에 있습니다.
+구현 사양과 테스트 방법은 [SPEC.md](code/SPEC.md), 변경·검증 기록과 남은 실기 확인 항목은 [HISTORY.md](code/HISTORY.md)에 있습니다.
 
 ## 앱 아이콘 변경
 

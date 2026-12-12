@@ -1,8 +1,14 @@
 # MiniLaunch 변경·검증 기록
 
-현재 사용 방법은 [README.md](README.md), 구현 기준과 검증 절차는 [SPEC.md](SPEC.md)에 정리합니다.
+현재 사용 방법은 [README.md](../README.md), 구현 기준과 검증 절차는 [SPEC.md](SPEC.md)에 정리합니다.
 아래 기록은 기존 README와 SPEC에 남아 있던 결과 및 이번 작업에서 확인한 내용을 모았습니다.
 과거의 미확인 항목은 후속 검증 범위가 일치할 때만 해소된 것으로 취급합니다.
+
+## 2026-12-12 — 구현 파일을 `code/`로 격리
+
+- 소스·빌드 스크립트·번들 재료·`SPEC.md`·이 기록을 `code/`로 옮겼습니다. 저장소 루트에는 `README.md`, `AGENTS.md`, `screenshot.webp`, `.gitignore`, `shape/`만 남습니다. AGENTS는 루트(저장소 지침·구조·shapeflow 안내)와 `code/AGENTS.md`(구현 지침·검증)로 나눴습니다.
+- 빌드 결과물은 계속 저장소 루트의 `dist/MiniLaunch.app`에 조립합니다. 중간 산출물은 `build/`에 둡니다.
+- 다른 디렉터리·저장소 루트·`code/` 세 위치에서 `./test.sh`와 `./build.sh`를 통과했고, 결과물 위치가 같았습니다. 기존 앱을 종료하고 새 빌드를 실행해 Grid 첫 화면이 뜨는 것을 화면 캡처로 확인했습니다. 로그인 항목이 가리키는 경로는 확인하지 않았습니다.
 
 ## 2026-12-12 — Cursor 미실행 시 최근 폴더 표시
 

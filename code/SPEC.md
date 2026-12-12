@@ -1,16 +1,17 @@
 # MiniLaunch 사양
 
-사용 방법은 [README.md](README.md), 변경·검증 기록은 [HISTORY.md](HISTORY.md)에 정리합니다.
+사용 방법은 [README.md](../README.md), 변경·검증 기록은 [HISTORY.md](HISTORY.md)에 정리합니다.
 이 문서는 현재 구현의 동작 기준과 기술적 경계를 다룹니다.
+이 문서의 경로는 `code/` 기준이며, 빌드 결과물 `dist/`만 저장소 루트 기준입니다.
 
 ## 구성과 빌드
 
 - Objective-C/AppKit 기반의 macOS 13 이상용 상주 런처입니다. Xcode 프로젝트와 외부 패키지는 사용하지 않습니다.
-- Icon Composer를 지원하는 Xcode 26 이상의 CLI 도구로 `./build.sh`를 실행합니다.
-- 현재 Mac의 아키텍처로 빌드하고 `dist/MiniLaunch.app`을 생성합니다. 앱 식별자는 `local.minilaunch.app`입니다.
+- Icon Composer를 지원하는 Xcode 26 이상의 CLI 도구로 `./build.sh`를 실행합니다. 실행 위치와 상관없이 같은 결과를 냅니다.
+- 현재 Mac의 아키텍처로 빌드하고 저장소 루트의 `dist/MiniLaunch.app`을 생성합니다. 앱 식별자는 `local.minilaunch.app`입니다.
 - 빌드 시 키체인의 유효한 Apple Development 인증서를 조회합니다. 하나면 자동 선택하고, 여러 개면 `MINILAUNCH_SIGNING_IDENTITY`로 지문을 지정합니다. 지정한 지문이 조회 결과에 없거나 인증서를 선택할 수 없으면 컴파일 전에 중단합니다. 완성된 번들에 서명하고 무결성 검사를 통과해야 설치할 수 있습니다.
 - 아이콘 원본은 `icon.icon` 하나이며 `actool`로 `Assets.car`와 호환 ICNS를 생성합니다. Command Line Tools만으로는 아이콘을 컴파일할 수 없습니다.
-- `build/`는 매번 재생성하고 컴파일 성공 후 `dist/MiniLaunch.app`을 새로 조립합니다.
+- `code/build/`는 매번 재생성하는 중간 산출물이며, 컴파일 성공 후 저장소 루트의 `dist/MiniLaunch.app`을 새로 조립합니다.
 - `--install`은 `~/Applications/MiniLaunch.app`에 복사하며 기존 설치를 덮어쓰지 않습니다.
 
 ## 앱 목록과 실행
@@ -177,6 +178,8 @@
 | icon.icon | Icon Composer 원본 |
 
 ## 검증 방법
+
+`code/`에서 실행합니다. 저장소 루트에서는 `code/build.sh`, `code/test.sh`로 실행해도 같습니다.
 
 ```sh
 ./build.sh

@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 case "${1:-}" in
   ""|--install) ;;
-  *) echo "사용법: ./build.sh [--install]" >&2; exit 2 ;;
+  *) echo "사용법: $0 [--install]" >&2; exit 2 ;;
 esac
 if ! xcrun --find clang >/dev/null 2>&1; then
   echo "Command Line Tools가 필요합니다: xcode-select --install" >&2
@@ -31,18 +31,20 @@ if ! xcrun --find actool >/dev/null 2>&1; then
   exit 1
 fi
 xcrun actool "$PWD/icon.icon" --compile "$PWD/build/composer"   --app-icon icon --platform macosx --target-device mac   --minimum-deployment-target 13.0   --output-partial-info-plist "$PWD/build/composer-info.plist"
+# 결과물 앱은 저장소 루트의 dist/에 조립합니다.
+app="$(cd .. && pwd)/dist/MiniLaunch.app"
 # 컴파일 성공 후 번들을 새로 조립해 이전 리소스가 남지 않게 합니다.
-rm -rf dist/MiniLaunch.app
-mkdir -p dist/MiniLaunch.app/Contents/{MacOS,Resources}
-cp build/MiniLaunch dist/MiniLaunch.app/Contents/MacOS/MiniLaunch
-cp build/composer/Assets.car build/composer/icon.icns dist/MiniLaunch.app/Contents/Resources/
-cp resources/*.applescript vendor/libyaml/LICENSE dist/MiniLaunch.app/Contents/Resources/
-cp Info.plist dist/MiniLaunch.app/Contents/Info.plist
-/usr/libexec/PlistBuddy -c "Merge build/composer-info.plist" dist/MiniLaunch.app/Contents/Info.plist
-plutil -lint dist/MiniLaunch.app/Contents/Info.plist
-codesign --force --sign "$signing_identity" dist/MiniLaunch.app
-codesign --verify --strict dist/MiniLaunch.app
-echo "생성 완료: $PWD/dist/MiniLaunch.app"
+rm -rf "$app"
+mkdir -p "$app"/Contents/{MacOS,Resources}
+cp build/MiniLaunch "$app"/Contents/MacOS/MiniLaunch
+cp build/composer/Assets.car build/composer/icon.icns "$app"/Contents/Resources/
+cp resources/*.applescript vendor/libyaml/LICENSE "$app"/Contents/Resources/
+cp Info.plist "$app"/Contents/Info.plist
+/usr/libexec/PlistBuddy -c "Merge build/composer-info.plist" "$app"/Contents/Info.plist
+plutil -lint "$app"/Contents/Info.plist
+codesign --force --sign "$signing_identity" "$app"
+codesign --verify --strict "$app"
+echo "생성 완료: $app"
 if [[ "${1:-}" == "--install" ]]; then
   destination="$HOME/Applications/MiniLaunch.app"
   if [[ -e "$destination" ]]; then
@@ -51,6 +53,6 @@ if [[ "${1:-}" == "--install" ]]; then
     exit 1
   fi
   mkdir -p "$HOME/Applications"
-  ditto dist/MiniLaunch.app "$destination"
+  ditto "$app" "$destination"
   echo "설치 완료: $destination"
 fi
