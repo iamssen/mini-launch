@@ -13,11 +13,11 @@
     _queue = dispatch_queue_create("local.minilaunch.recent-directories", DISPATCH_QUEUE_SERIAL);
     return self;
 }
-+ (NSArray<NSURL *> *)directoriesAtDatabaseURL:(NSURL *)url error:(NSError **)error {
+// 최근 목록 값을 한 번 조회합니다. 결과 코드는 SQLITE_ROW(값 있음), SQLITE_DONE(키 없음) 또는 오류입니다.
+static int queryRecentValue(const char *filename, int flags, NSData **data, NSString **message) {
     sqlite3 *db = NULL;
     sqlite3_stmt *statement = NULL;
-    NSData *data = nil;
-    int result = sqlite3_open_v2(url.fileSystemRepresentation, &db, SQLITE_OPEN_READONLY | SQLITE_OPEN_NOMUTEX, NULL);
+    int result = sqlite3_open_v2(filename, &db, flags, NULL);
     if (result == SQLITE_OK) {
         // 쓰기 작업과 경합해도 오래 기다리지 않습니다. 실패 시 기존 캐시를 유지합니다.
         sqlite3_busy_timeout(db, 50);
@@ -25,13 +25,29 @@
         if (result == SQLITE_OK) {
             result = sqlite3_step(statement);
             if (result == SQLITE_ROW) {
-                data = [NSData dataWithBytes:sqlite3_column_blob(statement, 0) length:sqlite3_column_bytes(statement, 0)];
+                *data = [NSData dataWithBytes:sqlite3_column_blob(statement, 0) length:sqlite3_column_bytes(statement, 0)];
             }
         }
     }
-    NSString *message = db ? [NSString stringWithUTF8String:sqlite3_errmsg(db)] : @"저장소를 열 수 없습니다.";
+    *message = db ? [NSString stringWithUTF8String:sqlite3_errmsg(db)] : @"저장소를 열 수 없습니다.";
     sqlite3_finalize(statement);
     if (db) sqlite3_close(db);
+    return result;
+}
++ (NSArray<NSURL *> *)directoriesAtDatabaseURL:(NSURL *)url error:(NSError **)error {
+    NSData *data = nil;
+    NSString *message = nil;
+    int result = queryRecentValue(url.fileSystemRepresentation, SQLITE_OPEN_READONLY | SQLITE_OPEN_NOMUTEX, &data, &message);
+    // WAL 저장소는 -wal 파일이 없으면 읽기 전용 connection이 열 수 없습니다(Cursor 미실행 상태).
+    // -wal이 없다는 것은 Cursor가 저장소를 열고 있지 않다는 뜻이므로, 본 DB를 변하지 않는 파일로 보고 다시 읽습니다.
+    // immutable=1은 lock을 잡지 않고 -wal·-shm을 만들거나 열지 않으므로 Cursor 저장소에 파일을 남기지 않습니다.
+    NSString *walPath = [url.path stringByAppendingString:@"-wal"];
+    if (result == SQLITE_CANTOPEN && [NSFileManager.defaultManager fileExistsAtPath:url.path]
+        && ![NSFileManager.defaultManager fileExistsAtPath:walPath]) {
+        NSString *uri = [[NSURL fileURLWithPath:url.path isDirectory:NO].absoluteString stringByAppendingString:@"?mode=ro&immutable=1"];
+        data = nil;
+        result = queryRecentValue(uri.UTF8String, SQLITE_OPEN_READONLY | SQLITE_OPEN_NOMUTEX | SQLITE_OPEN_URI, &data, &message);
+    }
     if (result == SQLITE_DONE) return @[];
     if (!data) {
         if (error) *error = [NSError errorWithDomain:@"MiniLaunch.RecentDirectories" code:result

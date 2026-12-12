@@ -68,7 +68,28 @@ static void recentDirectoryTests(void) {
     setRecentValue(db, @"{\"entries\": []}");
     [store refresh]; waitForRecent(store);
     check(store.directories.count == 0 && notifications == 2, @"정상 조회한 빈 목록은 캐시도 비웁니다.");
+    setRecentValue(db, [[NSString alloc] initWithData:json encoding:NSUTF8StringEncoding]);
+    // macOS 시스템 SQLite는 닫은 뒤에도 -wal·-shm을 남기므로 이를 끕니다.
+    // 마지막 connection을 닫으면 -wal·-shm이 사라지며, Cursor를 종료한 뒤의 저장소와 같은 상태가 됩니다.
+    int persistWAL = 0;
+    sqlite3_file_control(db, "main", SQLITE_FCNTL_PERSIST_WAL, &persistWAL);
     sqlite3_close(db);
+    NSString *wal = [database.path stringByAppendingString:@"-wal"], *shm = [database.path stringByAppendingString:@"-shm"];
+    check(![fm fileExistsAtPath:wal] && ![fm fileExistsAtPath:shm], @"-wal이 없는 WAL 저장소를 만듭니다.");
+    sqlite3 *plain = NULL;
+    sqlite3_stmt *probe = NULL;
+    sqlite3_open_v2(database.fileSystemRepresentation, &plain, SQLITE_OPEN_READONLY, NULL);
+    check(sqlite3_prepare_v2(plain, "SELECT value FROM ItemTable", -1, &probe, NULL) == SQLITE_CANTOPEN,
+          @"-wal이 없는 WAL 저장소는 일반 읽기 전용 connection으로 조회할 수 없습니다.");
+    sqlite3_finalize(probe);
+    sqlite3_close(plain);
+    error = nil;
+    directories = [RecentDirectories directoriesAtDatabaseURL:database error:&error];
+    check(!error && [directories isEqualToArray:@[first, second]], @"-wal이 없는 WAL 저장소에서도 최근 목록을 읽습니다.");
+    RecentDirectories *fresh = [[RecentDirectories alloc] initWithDatabaseURL:database];
+    [fresh refresh]; waitForRecent(fresh);
+    check([fresh.directories isEqualToArray:directories], @"Cursor가 실행되지 않은 상태에서 새로 시작해도 캐시를 채웁니다.");
+    check(![fm fileExistsAtPath:wal] && ![fm fileExistsAtPath:shm], @"-wal이 없는 저장소를 읽어도 -wal·-shm을 만들지 않습니다.");
     NSURL *missing = [root URLByAppendingPathComponent:@"없는 저장소"];
     error = nil;
     check(![RecentDirectories directoriesAtDatabaseURL:missing error:&error] && error, @"저장소 부재를 오류로 구분합니다.");

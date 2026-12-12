@@ -61,6 +61,8 @@
 
 - 원본은 `~/Library/Application Support/Cursor/User/globalStorage/state.vscdb`의 `ItemTable`에서 `history.recentlyOpenedPathsList` 키로 저장된 JSON입니다.
 - 시스템 SQLite를 읽기 전용으로 사용합니다. DB를 생성·수정하지 않으며 경합 시 대기 시간은 50ms로 제한합니다.
+- Cursor의 DB는 WAL mode입니다. Cursor가 실행 중이 아니면 `-wal`·`-shm`이 없고, 읽기 전용 connection은 `-wal`을 만들 수 없어 `SQLITE_CANTOPEN`으로 실패합니다. 이때 DB 파일이 있고 `-wal`이 없을 때만 URI `file:<경로>?mode=ro&immutable=1`로 한 번 더 읽습니다. `-wal`이 없으면 Cursor가 DB를 열고 있지 않으므로 본 DB를 변하지 않는 파일로 봅니다. `immutable=1`은 lock을 잡지 않고 `-wal`·`-shm`을 만들거나 열지 않으므로 이 경로에서도 Cursor 저장소에 파일을 만들지 않습니다. `-wal`이 있으면 일반 읽기 전용 조회 결과만 사용합니다.
+- macOS 시스템 SQLite는 마지막 connection을 닫아도 `-wal`·`-shm`을 남기지만 Cursor는 지웁니다. 테스트는 `SQLITE_FCNTL_PERSIST_WAL`을 꺼서 Cursor 종료 후 상태를 재현합니다.
 - `entries`의 `folderUri` 중 현재 존재하는 로컬 디렉터리만 최근 순서로 유지합니다. 파일·원격 경로·없는 폴더·중복·잘못된 항목은 제외합니다.
 - Cursor 내부 저장 형식이 바뀌거나 DB 조회가 실패하면 기존 캐시를 유지합니다. 정상 조회한 빈 목록은 캐시도 비웁니다.
 - 앱 시작 시 백그라운드에서 사전 조회하고, Grid를 열 때 메모리 캐시로 먼저 표시한 뒤 새 조회를 요청합니다. 디스크 캐시는 저장하지 않습니다.

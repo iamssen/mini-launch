@@ -4,6 +4,13 @@
 아래 기록은 기존 README와 SPEC에 남아 있던 결과 및 이번 작업에서 확인한 내용을 모았습니다.
 과거의 미확인 항목은 후속 검증 범위가 일치할 때만 해소된 것으로 취급합니다.
 
+## 2026-12-12 — Cursor 미실행 시 최근 폴더 표시
+
+- 재부팅 뒤 Cursor를 실행하지 않으면 최근 폴더가 나오지 않는 문제를 수정했습니다. Cursor의 `state.vscdb`는 WAL mode이고, Cursor가 실행 중이 아니면 `-wal`이 없어 읽기 전용 조회가 `SQLITE_CANTOPEN`으로 실패했습니다. 실패한 조회는 캐시를 유지하므로 재부팅 직후에는 빈 목록이 남았습니다.
+- 이 경우에만 `mode=ro&immutable=1` URI로 다시 읽습니다. Cursor 저장소에 `-wal`·`-shm`을 만들지 않습니다.
+- `-wal`이 없는 WAL DB 테스트를 추가했습니다. 일반 읽기 전용 조회가 실패하는 것, fallback으로 목록을 읽는 것, 읽은 뒤에도 `-wal`·`-shm`이 생기지 않는 것을 확인합니다. macOS 시스템 SQLite는 닫은 뒤에도 `-wal`·`-shm`을 남기므로 테스트에서 `SQLITE_FCNTL_PERSIST_WAL`을 끕니다.
+- `./test.sh`와 `./build.sh`를 통과했습니다. Cursor를 종료한 상태에서 새 빌드의 첫 화면에 최근 폴더가 나오는지는 Agent가 직접 확인하지 않았습니다. 기록 시점에 Cursor는 실행 중이었습니다.
+
 ## 2026-11-14 — 앱 실행 시 '앱 관리' 알림 제거
 
 - 런처에서 앱을 클릭하면 "앱 관리" 차단 알림이 뜨고 시스템 설정의 앱 관리 목록에 MiniLaunch가 추가되는 문제를 확인했습니다. 시스템 log에서 `openURL:` 실행 직후 `sandboxd`가 MiniLaunch를 대상으로 `kTCCServiceSystemPolicyAppBundles`를 검사하고 거부한 기록을 찾았습니다(대상 Nibbles.app, Mac App Store 앱). 앱 실행 자체는 성공했습니다.
