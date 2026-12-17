@@ -4,6 +4,13 @@
 아래 기록은 기존 README와 SPEC에 남아 있던 결과 및 이번 작업에서 확인한 내용을 모았습니다.
 과거의 미확인 항목은 후속 검증 범위가 일치할 때만 해소된 것으로 취급합니다.
 
+## 2026-12-17 — Apply App Icons 제거
+
+- 앱 아이콘 적용 기능을 computing-setup의 `apply-app-icons` 명령으로 옮기면서 관리 메뉴의 `Apply App Icons`, `Advanced → Open Apply App Icons Logs`, `config.yml`의 `app_icons` 섹션과 기본 설정 템플릿의 예시를 제거했습니다. 작업 기록은 computing-setup의 shape `app-icons`에 있습니다.
+- 기존 `config.yml`에 `app_icons`가 남아 있어도 다른 설정을 읽는 데 지장이 없습니다. 설정 해석은 등록되지 않은 키를 건너뜁니다. 웹사이트 설정 테스트의 YAML이 `app_icons: {}`를 그대로 포함해 이를 확인합니다.
+- `~/Library/Logs/MiniLaunch/Apply App Icons/`의 기존 로그는 지우지 않습니다.
+- `./test.sh`와 `./build.sh`를 통과했습니다. 새 빌드를 실행해 메뉴에서 항목이 사라진 것은 Agent가 직접 확인하지 않았습니다.
+
 ## 2026-12-12 — 구현 파일을 `code/`로 격리
 
 - 소스·빌드 스크립트·번들 재료·`SPEC.md`·이 기록을 `code/`로 옮겼습니다. 저장소 루트에는 `README.md`, `AGENTS.md`, `screenshot.webp`, `.gitignore`, `shape/`만 남습니다. AGENTS는 루트(저장소 지침·구조·shapeflow 안내)와 `code/AGENTS.md`(구현 지침·검증)로 나눴습니다.

@@ -1,6 +1,6 @@
 #import <Foundation/Foundation.h>
 
-// config.yml 매핑의 한 항목입니다. 섹션에 따라 이름·명령, 이름·URL, 앱 경로·PNG 경로를 뜻합니다.
+// config.yml 매핑의 한 항목입니다. 섹션에 따라 이름·명령, 이름·URL을 뜻합니다.
 @interface MLConfigEntry : NSObject
 @property (nonatomic, readonly, copy) NSString *name;
 @property (nonatomic, readonly, copy) NSString *value;
@@ -22,5 +22,4 @@
 + (BOOL)ensureConfigurationAtURL:(NSURL *)url error:(NSError **)error;
 + (NSArray<MLConfigEntry *> *)commandsAtURL:(NSURL *)url error:(NSError **)error;
 + (NSArray<MLConfigEntry *> *)websitesAtURL:(NSURL *)url error:(NSError **)error;
-+ (NSArray<MLConfigEntry *> *)appIconsAtURL:(NSURL *)url error:(NSError **)error;
 @end

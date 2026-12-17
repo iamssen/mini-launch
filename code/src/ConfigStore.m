@@ -3,7 +3,6 @@
 
 static NSString * const CommandsKey = @"commands";
 static NSString * const WebsitesKey = @"websites";
-static NSString * const AppIconsKey = @"app_icons";
 
 static NSError *ConfigError(NSString *message) {
     return [NSError errorWithDomain:@"MiniLaunch.Config" code:1
@@ -43,8 +42,6 @@ static const Section Sections[] = {
         @"명령 이름과 본문은 비어 있지 않은 문자열이어야 하며 이름을 중복할 수 없습니다.", NULL},
     {@"websites", @"websites는 이름과 웹사이트 URL의 매핑이어야 합니다.",
         @"웹사이트 이름과 URL은 비어 있지 않은 문자열이어야 하며 이름을 중복할 수 없습니다.", WebsiteProblem},
-    {@"app_icons", @"app_icons는 앱 경로와 PNG 경로의 매핑이어야 합니다.",
-        @"앱과 PNG 경로는 비어 있지 않은 문자열이어야 하며 앱 경로를 중복할 수 없습니다.", NULL},
 };
 static const Section *SectionForKey(NSString *key) {
     for (size_t i = 0; i < sizeof(Sections) / sizeof(*Sections); i++)
@@ -184,10 +181,7 @@ static NSString *ParseSections(NSData *data, NSArray<NSString *> *sections,
          "#   \"작업 목록\": |\n"
          "#     cd Workspace\n"
          "#     ls -al\n"
-         "# 이름은 중복할 수 없으며 이름과 명령은 비어 있지 않은 문자열이어야 합니다.\n"
-         "\n# 메뉴 막대의 Apply App Icons에서 적용합니다.\n"
-         "# app_icons:\n#   '~/Applications/Chrome Apps.localized/ChatGPT.app': 'icons/chatgpt.png'\n"
-         "app_icons: {}\n";
+         "# 이름은 중복할 수 없으며 이름과 명령은 비어 있지 않은 문자열이어야 합니다.\n";
     NSError *writeError = nil;
     if ([[initial dataUsingEncoding:NSUTF8StringEncoding] writeToURL:url options:NSDataWritingWithoutOverwriting error:&writeError]) return YES;
     // 생성 직전에 다른 프로세스가 저장한 경우에도 그 파일을 보존합니다.
@@ -201,9 +195,6 @@ static NSString *ParseSections(NSData *data, NSArray<NSString *> *sections,
 }
 + (NSArray<MLConfigEntry *> *)websitesAtURL:(NSURL *)url error:(NSError **)error {
     return [self entriesAtURL:url sections:@[WebsitesKey] error:error][WebsitesKey];
-}
-+ (NSArray<MLConfigEntry *> *)appIconsAtURL:(NSURL *)url error:(NSError **)error {
-    return [self entriesAtURL:url sections:@[AppIconsKey] error:error][AppIconsKey];
 }
 // 파일 부재와 빈 파일은 빈 목록이고, 읽기·형식 오류는 nil과 error입니다.
 + (NSDictionary<NSString *, NSArray<MLConfigEntry *> *> *)entriesAtURL:(NSURL *)url
